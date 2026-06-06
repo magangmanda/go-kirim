@@ -10,6 +10,11 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Customer\PaymentController;
+use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\Admin\WithdrawalController;
+use App\Http\Controllers\Mitra\WithdrawalController as MitraWithdrawalController;
+use App\Http\Controllers\RefundController;
+use App\Http\Controllers\Admin\AdminRefundController;
 
 // ── Public ────────────────────────────────────────────────────
 Route::get('/', fn() => view('landing'))->name('home');
@@ -39,12 +44,19 @@ Route::prefix('customer')
         Route::post('/order/{order}/rate', [CustomerController::class, 'rate'])->name('order.rate');
         Route::post('/estimate-price', [CustomerController::class, 'estimatePrice'])->name('estimate');
         Route::post('/order/{order}/cancel', [CustomerController::class, 'cancelOrder'])->name('order.cancel');
+        Route::post('/order/{order}/refund', [RefundController::class, 'requestRefund'])->name('order.refund'); // ✅ tambahkan di sini
+
         Route::get('/orders/{order}/payment', [PaymentController::class, 'show'])->name('payment');
         Route::post('/orders/{order}/upload-proof', [PaymentController::class, 'uploadProof'])->name('payment.upload');
 
+        // Taruh berdekatan dengan route customer lainnya
+        // ✅ GANTI dengan ini:
+        Route::get('/payment/success/{order}', [CustomerController::class, 'paymentSuccess'])->name('payment.success');
+        Route::get('/order/{order}/payment-status', [CustomerController::class, 'checkPaymentStatus'])->name('payment.check');
+
         // Profile
-        Route::post('/profile/photo',   [ProfileController::class, 'uploadPhoto'])->name('profile.photo.upload');
-Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto'])->name('profile.photo.delete');
+        Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto'])->name('profile.photo.upload');
+        Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto'])->name('profile.photo.delete');
         Route::get('/profile', [ProfileController::class, 'customerProfile'])->name('profile');
         Route::put('/profile/info', [ProfileController::class, 'customerUpdateInfo'])->name('profile.update');
         Route::put('/profile/password', [ProfileController::class, 'customerUpdatePassword'])->name('profile.password');
@@ -63,9 +75,11 @@ Route::prefix('mitra')
         Route::get('/earnings', [MitraController::class, 'earnings'])->name('earnings');
         Route::get('/profile', [MitraController::class, 'profile'])->name('profile');
         Route::get('/ratings', [MitraController::class, 'ratings'])->name('ratings');
-        Route::post('/profile/photo',   [ProfileController::class, 'uploadPhoto'])->name('profile.photo.upload');
-Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto'])->name('profile.photo.delete');
+        Route::post('/profile/photo', [ProfileController::class, 'uploadPhoto'])->name('profile.photo.upload');
+        Route::delete('/profile/photo', [ProfileController::class, 'deletePhoto'])->name('profile.photo.delete');
 
+        Route::get('/withdrawal', [App\Http\Controllers\Mitra\WithdrawalController::class, 'index'])->name('withdrawal.index');
+        Route::post('/withdrawal', [App\Http\Controllers\Mitra\WithdrawalController::class, 'store'])->name('withdrawal.store');
 
         // Profile update
         Route::put('/profile', [ProfileController::class, 'mitraUpdateInfo'])->name('profile.update');
@@ -103,29 +117,47 @@ Route::prefix('admin')
         Route::get('/mitras', [AdminController::class, 'mitras'])->name('mitras');
         Route::post('/mitras/{user}/toggle', [AdminController::class, 'toggleUserStatus'])->name('mitras.toggle');
         Route::post('/mitras/{user}/verify', [AdminController::class, 'verifyMitra'])->name('mitras.verify');
-      // routes/web.php
+        // routes/web.php
 
+        // Refund
+  Route::get('/refunds', [AdminRefundController::class, 'index'])
+        ->name('refunds.index');
+
+    Route::post('/refunds/{refund}/approve', [AdminRefundController::class, 'approveRefund'])
+        ->name('refunds.approve');
+
+    Route::post('/refunds/{refund}/reject', [AdminRefundController::class, 'rejectRefund'])
+        ->name('refunds.reject');
+
+        // Voucher
+        Route::get('/vouchers', [AdminController::class, 'vouchers'])->name('vouchers.index');
+        Route::post('/vouchers', [AdminController::class, 'voucherStore'])->name('vouchers.store');
+        Route::patch('/vouchers/{voucher}/toggle', [AdminController::class, 'voucherToggle'])->name('vouchers.toggle');
+        Route::delete('/vouchers/{voucher}', [AdminController::class, 'voucherDestroy'])->name('vouchers.destroy');
 
         // Tarif
         Route::get('/rates', [AdminController::class, 'rates'])->name('rates');
         Route::post('/rates', [AdminController::class, 'updateRates'])->name('rates.update');
 
- // Bonus Performa
-Route::get('/bonus', [AdminController::class, 'bonusIndex'])->name('bonus.index');
-Route::put('/bonus/{rate}', [AdminController::class, 'bonusUpdate'])->name('bonus.update');
-Route::post('/bonus/manual', [AdminController::class, 'bonusManual'])->name('bonus.manual');
-Route::post('/bonus/process', [AdminController::class, 'processAll'])->name('bonus.process');
-
+        // Bonus Performa
+        Route::get('/bonus', [AdminController::class, 'bonusIndex'])->name('bonus.index');
+        Route::put('/bonus/{rate}', [AdminController::class, 'bonusUpdate'])->name('bonus.update');
+        Route::post('/bonus/manual', [AdminController::class, 'bonusManual'])->name('bonus.manual');
+        Route::post('/bonus/process', [AdminController::class, 'processAll'])->name('bonus.process');
 
         // Settings
         Route::get('/settings', [AdminSettingController::class, 'index'])->name('settings');
         Route::put('/settings', [AdminSettingController::class, 'update'])->name('settings.update');
 
         // Profile
-        
+
         Route::get('/profile', [ProfileController::class, 'adminProfile'])->name('profile');
         Route::put('/profile/info', [ProfileController::class, 'adminUpdateInfo'])->name('profile.update');
         Route::put('/profile/password', [ProfileController::class, 'adminUpdatePassword'])->name('profile.password');
+
+        Route::get('/withdrawal', [App\Http\Controllers\Admin\WithdrawalController::class, 'index'])->name('withdrawal.index');
+        Route::patch('/withdrawal/{withdrawal}/approve', [App\Http\Controllers\Admin\WithdrawalController::class, 'approve'])->name('withdrawal.approve');
+        Route::patch('/withdrawal/{withdrawal}/reject', [App\Http\Controllers\Admin\WithdrawalController::class, 'reject'])->name('withdrawal.reject');
     });
 
 // ── Chat (Customer ↔ Mitra) ───────────────────────────────────
@@ -139,3 +171,12 @@ Route::prefix('chat')
         Route::get('/{order}/unread-count', [ChatController::class, 'unreadCount'])->name('unread.count');
         Route::get('/{order}/partner', [ChatController::class, 'partner'])->name('partner');
     });
+
+// ── Voucher (Customer) ────────────────────────────────────────  ← TAMBAHKAN DI SINI
+Route::post('/voucher/cek', [VoucherController::class, 'cek'])
+    ->middleware('auth')
+    ->name('voucher.cek');
+
+
+    Route::get('/orders/{order}/refund-status', [RefundController::class, 'checkStatus'])
+    ->name('customer.refund.check');

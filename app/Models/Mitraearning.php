@@ -2,7 +2,7 @@
 use Illuminate\Database\Eloquent\Model;
 
 class MitraEarning extends Model {
-    protected $fillable = ['mitra_id','order_id','type','gross_amount','platform_fee','net_amount','bonus','earned_date','is_disbursed','disbursed_at','period','note'];
+    protected $fillable = ['mitra_id','order_id','type','gross_amount','platform_fee','net_amount','bonus','tier','earned_date','is_disbursed','disbursed_at','period','note'];
     protected $casts    = ['earned_date'=>'date','is_disbursed'=>'boolean','disbursed_at'=>'datetime'];
 
     public function mitra() { return $this->belongsTo(User::class, 'mitra_id'); }

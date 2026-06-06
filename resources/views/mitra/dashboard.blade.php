@@ -8,6 +8,9 @@
   <a href="{{ route('mitra.earnings') }}" class="sidebar-link">
     <i class="fas fa-wallet w-5"></i> Pendapatan
   </a>
+    <a href="{{ route('mitra.withdrawal.index') }}" class="sidebar-link">
+    <i class="fas fa-money-bill-wave w-5"></i> Tarik Dana
+  </a>
   <a href="{{ route('mitra.history') }}" class="sidebar-link">
     <i class="fas fa-history w-5"></i> Riwayat Pesanan
   </a>
@@ -332,6 +335,18 @@
             <p class="text-xs sm:text-sm text-slate-700">{{ $activeOrder->destination_address }}</p>
           </div>
         </div>
+
+
+             {{-- ✅ Catatan dari Customer --}}
+        @if($activeOrder->notes)
+        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-3 flex items-start gap-2">
+            <span class="text-base flex-shrink-0">📝</span>
+            <div>
+                <p class="text-xs font-bold text-yellow-700 mb-0.5">Catatan dari Customer:</p>
+                <p class="text-xs text-yellow-800">{{ $activeOrder->notes }}</p>
+            </div>
+        </div>
+        @endif
 
         {{-- Customer row --}}
         <div class="flex items-center justify-between mb-3 flex-wrap gap-2">

@@ -8,37 +8,82 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB, Hash, Storage};
 use App\Services\BonusService;
 use App\Models\BonusRate;
+use App\Models\Voucher;
+use App\Models\OrderTracking; 
 
 class AdminController extends Controller
 {
     // ── Dashboard ──────────────────────────────────────────────
-    public function dashboard()
-    {
-        $todayOrders = Order::today()->count();
-        $todayRevenue = Order::today()->completed()->sum('total_fare');
-        $totalCustomers = User::where('role', 'customer')->count();
-        $activeMitras = MitraProfile::where('is_online', true)
-            ->whereHas('user', function ($q) {
-                $q->where('is_active', true)->where('status', '!=', 'suspended');
-            })
-            ->count();
-        $totalMitras = User::where('role', 'mitra')->count();
-        $pendingOrders = Order::where('status', 'waiting')->count();
-
-        $recentOrders = Order::with('customer', 'mitra')->latest()->take(10)->get();
-
-        $orderStats = Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
-
-        // Revenue last 7 days
-        $revenueChart = Order::completed()
-            ->selectRaw('DATE(completed_at) as date, SUM(total_fare) as total')
-            ->where('completed_at', '>=', now()->subDays(7))
-            ->groupBy('date')
-            ->orderBy('date')
-            ->pluck('total', 'date');
-
-        return view('admin.dashboard', compact('todayOrders', 'todayRevenue', 'totalCustomers', 'activeMitras', 'totalMitras', 'pendingOrders', 'recentOrders', 'orderStats', 'revenueChart'));
-    }
+public function dashboard(Request $request)
+{
+    $period = $request->get('period', 'today');
+ 
+    [$start, $end] = match ($period) {
+        'week'  => [now()->startOfWeek(), now()->endOfWeek()],
+        'month' => [now()->startOfMonth(), now()->endOfMonth()],
+        default => [today()->startOfDay(), today()->endOfDay()],
+    };
+ 
+    // ══════════════════════════════════════════════════════════
+    // QUERY KOMISI — baca dari MitraEarning, bukan dari orders
+    //
+    // Kenapa? Karena MitraEarning sudah punya record negatif
+    // (type='refund_correction') saat refund disetujui.
+    // Dengan sum() di sini, koreksi refund otomatis terhitung.
+    //
+    // Analogi: total kas = semua pemasukan + semua pengeluaran
+    //          (pengeluaran sudah negatif, langsung ikut terhitung)
+    // ══════════════════════════════════════════════════════════
+ 
+    // Revenue period (today/week/month) — pakai earned_date
+    $revenue = MitraEarning::whereBetween('earned_date', [$start, $end])
+        ->sum('platform_fee');
+ 
+    // Revenue per service type — join ke orders untuk filter service_type
+    $revenueKirimBarang = MitraEarning::join('orders', 'mitra_earnings.order_id', '=', 'orders.id')
+        ->whereBetween('mitra_earnings.earned_date', [$start, $end])
+        ->where('orders.service_type', 'kirim_barang')
+        ->sum('mitra_earnings.platform_fee');
+ 
+    $revenueAntarOrang = MitraEarning::join('orders', 'mitra_earnings.order_id', '=', 'orders.id')
+        ->whereBetween('mitra_earnings.earned_date', [$start, $end])
+        ->where('orders.service_type', 'antar_orang')
+        ->sum('mitra_earnings.platform_fee');
+ 
+    // Total komisi semua waktu — otomatis berkurang saat ada refund
+    $totalKomisi = MitraEarning::sum('platform_fee');
+ 
+    // Chart revenue — pakai earned_date, bukan completed_at
+    $revenueChart = MitraEarning::selectRaw('DATE(earned_date) as date, SUM(platform_fee) as total')
+        ->whereBetween('earned_date', [$start, $end])
+        ->groupBy('date')
+        ->orderBy('date')
+        ->pluck('total', 'date');
+ 
+    // ══════════════════════════════════════════════════════════
+    // Bagian bawah ini TIDAK BERUBAH — sama persis dengan sebelumnya
+    // ══════════════════════════════════════════════════════════
+ 
+    $orderCount     = Order::whereBetween('created_at', [$start, $end])->count();
+    $todayOrders    = Order::today()->count();
+    $todayRevenue   = $revenue;
+    $totalCustomers = User::where('role', 'customer')->count();
+    $totalMitras    = User::where('role', 'mitra')->count();
+    $activeMitras   = MitraProfile::where('is_online', true)
+        ->whereHas('user', fn($q) => $q->where('is_active', true)->where('status', '!=', 'suspended'))
+        ->count();
+    $pendingOrders  = Order::where('status', 'waiting')->count();
+    $recentOrders   = Order::with('customer', 'mitra')->latest()->take(10)->get();
+    $orderStats     = Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+ 
+    return view('admin.dashboard', compact(
+        'todayOrders', 'todayRevenue', 'totalCustomers',
+        'activeMitras', 'totalMitras', 'pendingOrders',
+        'recentOrders', 'orderStats', 'revenueChart',
+        'period', 'revenue', 'revenueKirimBarang', 'revenueAntarOrang',
+        'orderCount', 'start', 'end', 'totalKomisi'
+    ));
+}
 
     // ── Manajemen Transaksi ────────────────────────────────────
     public function transactions(Request $request)
@@ -174,35 +219,58 @@ class AdminController extends Controller
         return view('admin.order-detail', compact('order'));
     }
 
-    public function forceUpdateStatus(Request $request, Order $order)
-    {
-        $request->validate(['status' => 'required|in:waiting,accepted,picking_up,in_progress,delivered,completed,cancelled']);
+public function forceUpdateStatus(Request $request, Order $order)
+{
+    $request->validate([
+        'status' => 'required|in:waiting,accepted,picking_up,in_progress,delivered,completed,cancelled'
+    ]);
 
-        $oldStatus = $order->status;
-        $newStatus = $request->status;
+    $oldStatus = $order->status;
+    $newStatus = $request->status;
 
-        $order->update([
-            'status' => $newStatus,
-            'completed_at' => $newStatus === 'completed' ? now() : $order->completed_at,
-            'cancelled_at' => $newStatus === 'cancelled' ? now() : $order->cancelled_at,
-        ]);
+    $updateData = [
+        'status'       => $newStatus,
+        'completed_at' => $newStatus === 'completed' ? now() : $order->completed_at,
+        'cancelled_at' => $newStatus === 'cancelled' ? now() : $order->cancelled_at,
+    ];
 
-        // Catat di tracking log
-        \App\Models\OrderTracking::create([
-            'order_id' => $order->id,
-            'status' => $newStatus,
-            'description' => "Status diubah paksa oleh admin dari {$oldStatus} ke {$newStatus}.",
-            'updated_by' => Auth::id(),
-        ]);
-
-        // Jika completed, update total_trips & total_earnings mitra
-        if ($newStatus === 'completed' && $order->mitra_id) {
-            $order->mitra?->mitraProfile?->increment('total_trips');
-            $order->mitra?->mitraProfile?->increment('total_earnings', $order->mitra_earning ?? 0);
-        }
-
-        return back()->with('success', "Status pesanan #{$order->order_code} berhasil diubah ke " . ucfirst(str_replace('_', ' ', $newStatus)));
+    // ✅ FIX: Isi platform_fee & mitra_earning jika belum ada
+    if ($newStatus === 'completed' && $order->platform_fee == 0) {
+        $updateData['platform_fee']  = round($order->base_fare * 0.1, 2);
+        $updateData['mitra_earning'] = round($order->base_fare * 0.9, 2);
     }
+
+    $order->update($updateData);
+
+    OrderTracking::create([
+        'order_id'    => $order->id,
+        'status'      => $newStatus,
+        'description' => "Status diubah paksa oleh admin dari {$oldStatus} ke {$newStatus}.",
+        'updated_by'  => Auth::id(),
+    ]);
+
+    if ($newStatus === 'completed' && $order->mitra_id) {
+        $order->refresh();
+        $order->mitra?->mitraProfile?->increment('total_trips');
+        $order->mitra?->mitraProfile?->increment('total_earnings', $order->mitra_earning ?? 0);
+
+        // ✅ Buat MitraEarning juga
+        MitraEarning::firstOrCreate(
+            ['order_id' => $order->id],
+            [
+                'mitra_id'     => $order->mitra_id,
+                'type'         => 'order',
+                'gross_amount' => $order->base_fare ?? 0,
+                'platform_fee' => $order->platform_fee ?? 0,
+                'net_amount'   => $order->mitra_earning ?? 0,
+                'bonus'        => 0,
+                'earned_date'  => now(),
+            ]
+        );
+    }
+
+    return back()->with('success', "Status #{$order->order_code} diubah ke " . ucfirst(str_replace('_', ' ', $newStatus)));
+}
 
     // ── Konfirmasi Pembayaran (QRIS & Transfer) ────────────────
     public function confirmPayment(Order $order)
@@ -215,6 +283,8 @@ class AdminController extends Controller
             'paid_at' => now(),
             'paid_by' => Auth::id(),
         ]);
+
+           cache()->put('payment_confirmed_' . $order->id, true, now()->addMinutes(10));
 
         return back()->with('success', 'Pembayaran #' . $order->order_code . ' dikonfirmasi!');
     }
@@ -284,6 +354,7 @@ class AdminController extends Controller
     }
 
     // app/Http/Controllers/AdminController.php
+
 
     public function suspendMitra(User $user)
     {
@@ -419,6 +490,7 @@ public function processAll(Request $request)
                     MitraEarning::create([
                         'mitra_id'     => $user->id,
                         'type'         => 'bonus',
+                        'tier'         => $bonus['tier'], 
                         'bonus'        => $bonus['total_bonus'],
                         'net_amount'   => 0,
                         'gross_amount' => 0,
@@ -453,4 +525,56 @@ public function processAll(Request $request)
     return redirect()->route('admin.bonus.index')
         ->with('success', "Proses selesai: {$dicairkan} bonus dicairkan, {$skip} mitra sudah dicairkan sebelumnya.");
 }
+
+
+public function vouchers()
+{
+    $vouchers = Voucher::withCount('usages as terpakai')->latest()->paginate(20);
+    return view('admin.vouchers', compact('vouchers'));
+}
+
+
+public function voucherStore(Request $request)
+{
+    $request->validate([
+        'kode'       => 'required|unique:vouchers,kode|alpha_num|max:20',
+        'jenis'      => 'required|in:persen,nominal',
+        'nilai'      => 'required|numeric|min:1',
+        'min_order'  => 'nullable|numeric|min:0',
+        'kuota'      => 'required|integer|min:1',
+        'expired_at' => 'required|date|after:today',
+    ], [
+        'kode.unique'    => 'Kode voucher sudah digunakan.',
+        'kode.alpha_num' => 'Kode hanya boleh huruf dan angka.',
+        'expired_at.after' => 'Tanggal expired harus setelah hari ini.',
+    ]);
+
+    Voucher::create([
+        'kode'      => strtoupper($request->kode),
+        'jenis'     => $request->jenis,
+        'nilai'     => $request->nilai,
+        'min_order' => $request->min_order ?? 0,
+        'kuota'     => $request->kuota,
+        'expired_at'=> $request->expired_at,
+        'is_active' => true,
+    ]);
+
+    return back()->with('success', 'Voucher berhasil dibuat!');
+}
+
+public function voucherToggle(Voucher $voucher)
+{
+    $newStatus = !$voucher->is_active;
+    $voucher->update(['is_active' => $newStatus]);
+    $status = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
+    return back()->with('success', "Voucher {$voucher->kode} berhasil {$status}!");
+}
+
+public function voucherDestroy(Voucher $voucher)
+{
+    $kode = $voucher->kode;
+    $voucher->delete();
+    return back()->with('success', "Voucher {$kode} berhasil dihapus!");
+}
+
 }

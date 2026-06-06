@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
@@ -13,7 +14,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'phone', 'password',
-        'role', 'avatar', 'is_active','photo','status',
+        'role', 'avatar', 'is_active','photo','status', 'balance',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -22,6 +23,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'is_active'         => 'boolean',
         'password'          => 'hashed',
+         'balance'           => 'decimal:2',
     ];
 
     // ---- Relationships ----
@@ -62,6 +64,11 @@ class User extends Authenticatable
     public function isMitra(): bool    { return $this->role === 'mitra'; }
     public function isAdmin(): bool    { return $this->role === 'admin'; }
 
+    public function addBalance(float $amount): void
+{
+    $this->increment('balance', $amount);
+}
+
     public function unreadNotificationsCount(): int
     {
         return $this->notifications()->where('is_read', false)->count();
@@ -85,5 +92,10 @@ public function isActive(): bool
 {
     return $this->status === 'active';
 }
-    
+    public function refunds(): HasMany
+{
+    return $this->hasMany(Refund::class, 'customer_id');
+}
+
+
 }

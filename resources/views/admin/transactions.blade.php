@@ -1,15 +1,18 @@
-{{-- =================== admin/transactions.blade.php =================== --}}
+
 @extends('layouts.app')
 @section('title','Manajemen Transaksi')
 @section('sidebar-nav')
   <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
   <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
+  <a href="{{ route('admin.withdrawal.index') }}" class="sidebar-link"><i class="fas fa-money-bill-wave w-5"></i> Penarikan</a>
   <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
   <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
   <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
   <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
   <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+<a href="{{ route('admin.vouchers.index') }}" class="sidebar-link"><i class="fas fa-ticket-alt w-5"></i> Voucher</a>
 @endsection
+
 @section('bottom-nav')
   <a href="{{ route('admin.dashboard') }}" class="bnav-item"><i class="fas fa-home text-xl"></i><span>Dashboard</span></a>
   <a href="{{ route('admin.transactions') }}" class="bnav-item active"><i class="fas fa-receipt text-xl"></i><span>Transaksi</span></a>
@@ -34,7 +37,6 @@
         <option value="">Semua Layanan</option>
         <option value="kirim_barang" {{ request('service_type')==='kirim_barang' ? 'selected' : '' }}>Kirim Barang</option>
         <option value="antar_orang" {{ request('service_type')==='antar_orang' ? 'selected' : '' }}>Antar Orang</option>
-        <option value="food_delivery" {{ request('service_type')==='food_delivery' ? 'selected' : '' }}>Food Delivery</option>
       </select>
       <button type="submit" class="btn-primary text-sm">🔍 Filter</button>
     </div>

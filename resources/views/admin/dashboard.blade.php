@@ -2,14 +2,18 @@
 @section('title', 'Admin Dashboard')
 
 @section('sidebar-nav')
-  <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
-  <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
-  <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
-  <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
-  <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
-  <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
-  <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+    <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
+    <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
+    <a href="{{ route('admin.withdrawal.index') }}" class="sidebar-link"><i class="fas fa-money-bill-wave w-5"></i>
+        Penarikan</a>
+        <a href="{{ route('admin.refunds.index') }}" class="sidebar-link"><i class="fas fa-credit-card w-5"></i> Refund</a>
 
+    <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
+    <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
+    <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
+    <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
+    <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+    <a href="{{ route('admin.vouchers.index') }}" class="sidebar-link"><i class="fas fa-ticket-alt w-5"></i> Voucher</a>
 @endsection
 
 @section('bottom-nav')
@@ -208,6 +212,8 @@
             position: absolute;
             inset: 0;
             background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            pointer-events: none;
+            /* ← tambahkan ini */
         }
 
         /* ── Pending badge pulse ── */
@@ -235,7 +241,7 @@
         .revenue-bar {
             height: 6px;
             border-radius: 3px;
-            background: #f1f5f9;
+            background: rgba(255, 255, 255, 0.15);
             overflow: hidden;
             margin-top: 8px;
         }
@@ -252,8 +258,12 @@
 @section('content')
     <div class="max-w-4xl mx-auto">
 
-        {{-- ── HEADER ── --}}
+        {{-- ══════════════════════════════════════════
+             HEADER
+        ══════════════════════════════════════════ --}}
         <div class="admin-header p-5 lg:rounded-b-3xl text-white relative">
+
+            {{-- Top row: title + live badge --}}
             <div class="relative flex items-start justify-between gap-4">
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-1">
@@ -277,21 +287,38 @@
                 </div>
             </div>
 
+            {{-- Filter Period --}}
+            <div class="mt-4 flex gap-2">
+                @foreach (['today' => 'Hari Ini', 'week' => 'Minggu Ini', 'month' => 'Bulan Ini'] as $key => $label)
+                    <a href="{{ route('admin.dashboard', ['period' => $key]) }}"
+                        class="px-3 py-1 rounded-full text-xs font-bold transition
+                           {{ ($period ?? 'today') === $key ? 'bg-white text-slate-800' : 'bg-white/10 text-slate-300 hover:bg-white/20' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
             {{-- Revenue summary strip --}}
-            <div class="mt-5 grid grid-cols-2 gap-3">
+            <div class="mt-3 grid grid-cols-2 gap-3">
+                {{-- Revenue --}}
                 <div class="bg-white/10 rounded-2xl p-3">
-                    <p class="text-xs text-slate-400 font-semibold">Revenue Hari Ini</p>
+                    <p class="text-xs text-slate-400 font-semibold">
+                        Revenue
+                        {{ ['today' => 'Hari Ini', 'week' => 'Minggu Ini', 'month' => 'Bulan Ini'][$period ?? 'today'] }}
+                    </p>
                     <p class="text-xl font-black text-white mt-0.5">
-                        Rp {{ number_format($todayRevenue / 1000, 0, ',', '.') }}K
+                        Rp {{ number_format(($revenue ?? $todayRevenue) / 1000, 0, ',', '.') }}K
                     </p>
                     @php
                         $maxRevenue = max($revenueChart->max() ?? 1, 1);
-                        $todayPct = min(100, ($todayRevenue / $maxRevenue) * 100);
+                        $todayPct = min(100, (($revenue ?? $todayRevenue) / $maxRevenue) * 100);
                     @endphp
                     <div class="revenue-bar mt-2">
                         <div class="revenue-fill" style="width:{{ $todayPct }}%"></div>
                     </div>
                 </div>
+
+                {{-- Order --}}
                 <div class="bg-white/10 rounded-2xl p-3">
                     <p class="text-xs text-slate-400 font-semibold">Order Hari Ini</p>
                     <p class="text-xl font-black text-white mt-0.5">{{ $todayOrders }}</p>
@@ -300,12 +327,17 @@
                     </p>
                 </div>
             </div>
+
         </div>
+        {{-- END HEADER --}}
 
         <div class="p-4 space-y-4">
 
-            {{-- ── STATS GRID ── --}}
+            {{-- ══════════════════════════════════════════
+                 STATS GRID
+            ══════════════════════════════════════════ --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+
                 {{-- Order --}}
                 <div class="stat-card green">
                     <div class="stat-icon" style="background:#dcfce7">📦</div>
@@ -318,10 +350,12 @@
                 <div class="stat-card blue">
                     <div class="stat-icon" style="background:#dbeafe">💰</div>
                     <p class="text-xl font-black" style="color:#2563eb">
-                        Rp {{ number_format($todayRevenue / 1000, 0, ',', '.') }}K
+                        Rp {{ number_format(($revenue ?? $todayRevenue) / 1000, 0, ',', '.') }}K
                     </p>
                     <p class="text-sm font-bold text-slate-700 mt-0.5">Revenue</p>
-                    <p class="text-xs text-slate-400 mt-1">dari pesanan selesai</p>
+                    <p class="text-xs text-slate-400 mt-1">
+                        {{ ['today' => 'Hari Ini', 'week' => 'Minggu Ini', 'month' => 'Bulan Ini'][$period ?? 'today'] }}
+                    </p>
                 </div>
 
                 {{-- Customer --}}
@@ -339,9 +373,27 @@
                     <p class="text-sm font-bold text-slate-700 mt-0.5">Mitra Online</p>
                     <p class="text-xs text-slate-400 mt-1">dari {{ $totalMitras }} total</p>
                 </div>
+
             </div>
 
-            {{-- ── STATUS SUMMARY ── --}}
+
+            {{-- Total Komisi --}}
+            <div class="stat-card green col-span-2 lg:col-span-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="stat-icon" style="background:#dcfce7">💵</div>
+                        <p class="text-2xl font-black" style="color:#16a34a">
+                            Rp {{ number_format($totalKomisi, 0, ',', '.') }}
+                        </p>
+                        <p class="text-sm font-bold text-slate-700 mt-0.5">Total Komisi Admin</p>
+                        <p class="text-xs text-slate-400 mt-1">Keseluruhan semua waktu</p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- ══════════════════════════════════════════
+                 STATUS SUMMARY
+            ══════════════════════════════════════════ --}}
             <div class="card p-4">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="font-black text-slate-800 text-sm">Ringkasan Status Pesanan</h2>
@@ -354,13 +406,17 @@
                             style="background:{{ $bg }}">
                             <span class="status-count" style="color:{{ $color }}">{{ $count }}</span>
                             <span
-                                style="font-size:10px;font-weight:700;color:{{ $color }};opacity:0.7;margin-top:3px;text-align:center;line-height:1.2">{{ $label }}</span>
+                                style="font-size:10px;font-weight:700;color:{{ $color }};opacity:0.7;margin-top:3px;text-align:center;line-height:1.2">
+                                {{ $label }}
+                            </span>
                         </a>
                     @endforeach
                 </div>
             </div>
 
-            {{-- ── TRANSAKSI TERBARU ── --}}
+            {{-- ══════════════════════════════════════════
+                 TRANSAKSI TERBARU
+            ══════════════════════════════════════════ --}}
             <div class="card overflow-hidden">
                 <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
                     <h2 class="font-black text-slate-800 text-sm">Transaksi Terbaru</h2>
@@ -383,10 +439,12 @@
                                 <p class="text-xs text-slate-400 truncate">{{ $order->customer?->name ?? '–' }}</p>
                             </div>
                             <div class="text-right flex-shrink-0">
-                                <p class="font-black text-sm" style="color:#16a34a">Rp
-                                    {{ number_format($order->total_fare / 1000, 0, ',', '.') }}K</p>
-                                <span class="badge badge-{{ $order->status }}"
-                                    style="font-size:9px">{{ $order->status_badge['label'] ?? $order->status }}</span>
+                                <p class="font-black text-sm" style="color:#16a34a">
+                                    Rp {{ number_format($order->total_fare / 1000, 0, ',', '.') }}K
+                                </p>
+                                <span class="badge badge-{{ $order->status }}" style="font-size:9px">
+                                    {{ $order->status_badge['label'] ?? $order->status }}
+                                </span>
                             </div>
                         </a>
                     @endforeach
@@ -439,13 +497,8 @@
                                         {{ $svcIcon }} {{ $order->service_label ?? $order->service_type }}
                                     </td>
                                     <td class="text-slate-500 text-sm">
-                                        @if ($order->mitra?->name)
-                                            {{ $order->mitra->name }}
-                                        @else
-                                            <span class="text-slate-300">–</span>
-                                        @endif
+                                        {{ $order->mitra?->name ?? '–' }}
                                     </td>
-
                                     <td>
                                         <span class="font-black text-sm" style="color:#16a34a">
                                             Rp {{ number_format($order->total_fare, 0, ',', '.') }}
@@ -466,7 +519,9 @@
                 </div>
             </div>
 
-            {{-- ── QUICK LINKS ── --}}
+            {{-- ══════════════════════════════════════════
+                 QUICK LINKS
+            ══════════════════════════════════════════ --}}
             <div>
                 <h2 class="font-black text-slate-700 text-sm mb-3">Kelola</h2>
                 <div class="grid grid-cols-2 gap-3">
@@ -502,5 +557,8 @@
             </div>
 
         </div>
+        {{-- END p-4 --}}
+
     </div>
+    {{-- END max-w-4xl --}}
 @endsection

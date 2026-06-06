@@ -16,12 +16,10 @@ class PaymentController extends Controller
         date_default_timezone_set('Asia/Jakarta');
         abort_if($order->customer_id !== auth()->id(), 403);
 
-        // Pastikan order ini memang butuh halaman pembayaran digital
-        // Cash tidak punya halaman payment
         abort_if($order->payment_method === 'cash', 404);
 
         return view('customer.payment', [
-            'order' => $order,
+            'order' => $order->fresh(),
             'qrisImage' => Setting::get('qris_image'),
             'qrisNote' => Setting::get('qris_note'),
             'bankInfo' => Setting::get('bank_info'),
@@ -36,8 +34,6 @@ class PaymentController extends Controller
         abort_if($order->customer_id !== auth()->id(), 403);
         abort_if($order->isPaid(), 422, 'Pesanan sudah dikonfirmasi pembayarannya.');
 
-        // Hanya transfer dan qris yang bisa upload bukti
-        // Transfer, qris, dan e_wallet bisa upload bukti
         abort_if(!in_array($order->payment_method, ['transfer', 'qris', 'e_wallet']), 422, 'Metode pembayaran ini tidak memerlukan upload bukti.');
 
         $request->validate(
@@ -57,11 +53,19 @@ class PaymentController extends Controller
             Storage::disk('public')->delete($order->payment_proof);
         }
 
-        $path = $request->file('payment_proof')->store('payment_proofs', 'public');
+        // ✅ Cek file valid sebelum store
+        $file = $request->file('paymen   t_proof');
+        if (!$file || !$file->isValid()) {
+            return back()->withErrors([
+                'payment_proof' => 'File gagal diupload. Error: ' . ($file?->getErrorMessage() ?? 'tidak diketahui')
+            ]);
+        }
+
+        $path = $file->store('payment_proofs', 'public');
 
         $order->update([
             'payment_proof' => $path,
-            'payment_status' => 'pending', // menunggu konfirmasi admin
+            'payment_status' => 'pending',
         ]);
 
         $label = $order->payment_method === 'transfer' ? 'transfer' : 'QRIS';

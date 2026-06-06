@@ -3,18 +3,22 @@
 @section('title', 'Profil Mitra')
 
 @section('sidebar-nav')
-    <a href="{{ route('mitra.dashboard') }}" class="sidebar-link">
-        <i class="fas fa-home w-5"></i> Dashboard
-    </a>
-    <a href="{{ route('mitra.earnings') }}" class="sidebar-link">
-        <i class="fas fa-wallet w-5"></i> Pendapatan
-    </a>
-    <a href="{{ route('mitra.history') }}" class="sidebar-link">
-        <i class="fas fa-history text-xl"></i><span>Riwayat</span>
-    </a>
-    <a href="{{ route('mitra.profile') }}" class="sidebar-link active">
-        <i class="fas fa-user w-5"></i> Profil
-    </a>
+  <a href="{{ route('mitra.dashboard') }}" class="sidebar-link active">
+    <i class="fas fa-tachometer-alt w-5"></i> Dashboard
+  </a>
+  <a href="{{ route('mitra.earnings') }}" class="sidebar-link">
+    <i class="fas fa-wallet w-5"></i> Pendapatan
+  </a>
+    <a href="{{ route('mitra.withdrawal.index') }}" class="sidebar-link">
+    <i class="fas fa-money-bill-wave w-5"></i> Tarik Dana
+  </a>
+  <a href="{{ route('mitra.history') }}" class="sidebar-link">
+    <i class="fas fa-history w-5"></i> Riwayat Pesanan
+  </a>
+  <a href="{{ route('mitra.ratings') }}" class="sidebar-link">
+    <i class="fas fa-star w-5"></i>  Rating & Ulasan
+  </a>
+  
 @endsection
 
 @section('bottom-nav')
@@ -543,6 +547,24 @@
                             @endforeach
                         </div>
                     </div>
+
+                    {{-- Kapasitas Penumpang (hanya muncul saat mobil) --}}
+                    <div id="capacitySection"
+                        style="{{ ($profile?->vehicle_type ?? 'motor') === 'mobil' ? '' : 'display:none' }}">
+                        <label class="form-label">Kapasitas Penumpang</label>
+                        <select name="passenger_capacity" class="form-input">
+                            <option value="2" {{ ($profile?->passenger_capacity ?? 4) == 2 ? 'selected' : '' }}>2
+                                Orang (City Car)</option>
+                            <option value="4" {{ ($profile?->passenger_capacity ?? 4) == 4 ? 'selected' : '' }}>4
+                                Orang (Sedan)</option>
+                            <option value="6" {{ ($profile?->passenger_capacity ?? 4) == 6 ? 'selected' : '' }}>6
+                                Orang (Avanza/Xenia)</option>
+                            <option value="7" {{ ($profile?->passenger_capacity ?? 4) == 7 ? 'selected' : '' }}>7
+                                Orang (Innova/Fortuner)</option>
+                        </select>
+                        <p class="text-xs text-slate-400 mt-1.5">Sesuaikan dengan kapasitas nyata kendaraan Anda.</p>
+                    </div>
+
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="form-label">Merk Kendaraan</label>
@@ -695,21 +717,25 @@
             btn.classList.add('active');
         }
 
-        // ── Vehicle type selector ──────────────────────────────────
-        function selectVtype(val) {
-            ['motor', 'mobil'].forEach(function(v) {
-                var card = document.getElementById('vtype-' + v + '-label');
-                var radio = card ? card.querySelector('input[type=radio]') : null;
-                if (!card) return;
-                if (v === val) {
-                    card.classList.add('selected');
-                    if (radio) radio.checked = true;
-                } else {
-                    card.classList.remove('selected');
-                }
-            });
+function selectVtype(val) {
+    ['motor', 'mobil'].forEach(function(v) {
+        var card = document.getElementById('vtype-' + v + '-label');
+        var radio = card ? card.querySelector('input[type=radio]') : null;
+        if (!card) return;
+        if (v === val) {
+            card.classList.add('selected');
+            if (radio) radio.checked = true;
+        } else {
+            card.classList.remove('selected');
         }
+    });
 
+    // Tampilkan/sembunyikan kapasitas penumpang
+    var capacitySection = document.getElementById('capacitySection');
+    if (capacitySection) {
+        capacitySection.style.display = val === 'mobil' ? '' : 'none';
+    }
+}
         // ── Init ───────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', function() {
 

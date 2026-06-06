@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderTracking;
 use App\Models\MitraEarning;
-use App\Services\BonusService;   
+use App\Services\BonusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Withdrawal;
+
 
 class MitraController extends Controller
 {
@@ -157,24 +159,30 @@ class MitraController extends Controller
         }
 
         if ($next['status'] === 'accepted') {
-            $updateData['mitra_id']      = Auth::id();
-            $updateData['mitra_earning'] = round($order->total_fare * 0.9, 2);
-            $updateData['platform_fee']  = round($order->total_fare * 0.1, 2);
+            $updateData['mitra_id'] = Auth::id();
+
+            // ✅ BENAR: gunakan base_fare (ongkir asli), bukan total_fare
+            // Voucher adalah beban admin, tidak memotong pendapatan mitra
+            $updateData['mitra_earning'] = round($order->base_fare * 0.9, 2);
+            $updateData['platform_fee']  = round($order->base_fare * 0.1, 2);
         }
 
         $order->update($updateData);
 
-        // ── TAMBAHAN: Buat MitraEarning otomatis saat completed ──
+        // ── Buat MitraEarning otomatis saat completed ──────────
         if ($next['status'] === 'completed') {
-            $order->refresh(); // pastikan mitra_earning & platform_fee sudah tersimpan
+            $order->refresh();
+
             MitraEarning::firstOrCreate(
                 ['order_id' => $order->id],
                 [
                     'mitra_id'     => $order->mitra_id,
-                     'type'         => 'order', 
-                    'gross_amount' => $order->total_fare ?? 0,
-                    'platform_fee' => $order->platform_fee ?? round($order->total_fare * 0.1, 2),
-                    'net_amount'   => $order->mitra_earning ?? round($order->total_fare * 0.9, 2),
+                    'type'         => 'order',
+
+                    // ✅ BENAR: gross_amount dari base_fare, bukan total_fare
+                    'gross_amount' => $order->base_fare ?? 0,
+                    'platform_fee' => $order->platform_fee ?? round($order->base_fare * 0.1, 2),
+                    'net_amount'   => $order->mitra_earning ?? round($order->base_fare * 0.9, 2),
                     'bonus'        => 0,
                     'earned_date'  => now(),
                 ]
@@ -218,11 +226,14 @@ class MitraController extends Controller
         }
 
         $order->update([
-            'status'        => 'accepted',
-            'mitra_id'      => Auth::id(),
-            'accepted_at'   => now(),
-            'mitra_earning' => round($order->total_fare * 0.9, 2),
-            'platform_fee'  => round($order->total_fare * 0.1, 2),
+            'status'      => 'accepted',
+            'mitra_id'    => Auth::id(),
+            'accepted_at' => now(),
+
+            // ✅ BENAR: gunakan base_fare (ongkir asli), bukan total_fare
+            // Voucher adalah beban admin, tidak memotong pendapatan mitra
+            'mitra_earning' => round($order->base_fare * 0.9, 2),
+            'platform_fee'  => round($order->base_fare * 0.1, 2),
         ]);
 
         OrderTracking::create([
@@ -236,34 +247,41 @@ class MitraController extends Controller
     }
 
     // ── Cancel Order ───────────────────────────────────────────
-    public function cancelOrder(Request $request, Order $order)
-    {
-        date_default_timezone_set('Asia/Jakarta');
+public function cancelOrder(Request $request, Order $order)
+{
+    date_default_timezone_set('Asia/Jakarta');
 
-        abort_if($order->mitra_id !== Auth::id(), 403);
-
-        $request->validate(['cancel_reason' => 'required|string|max:255']);
-
-        if (!$order->isCancellable()) {
-            return back()->with('error', 'Pesanan tidak dapat dibatalkan pada status ini.');
-        }
-
-        $order->update([
-            'status'        => 'cancelled',
-            'cancel_reason' => $request->cancel_reason,
-            'cancelled_by'  => 'mitra',
-            'cancelled_at'  => now(),
-        ]);
-
-        OrderTracking::create([
-            'order_id'    => $order->id,
-            'status'      => 'cancelled',
-            'description' => 'Pesanan dibatalkan oleh mitra. Alasan: ' . $request->cancel_reason,
-            'updated_by'  => Auth::id(),
-        ]);
-
-        return back()->with('success', 'Pesanan berhasil dibatalkan.');
+    // Order waiting (belum ada mitra) → mitra menolak, bukan cancel
+    if ($order->status === 'waiting' && $order->mitra_id === null) {
+        // Cukup redirect, order tetap waiting untuk mitra lain
+        return back()->with('success', 'Pesanan ditolak.');
     }
+
+    // Order yang sudah diterima mitra ini
+    abort_if($order->mitra_id !== Auth::id(), 403);
+
+    $request->validate(['cancel_reason' => 'required|string|max:255']);
+
+    if (!$order->isCancellable()) {
+        return back()->with('error', 'Pesanan tidak dapat dibatalkan pada status ini.');
+    }
+
+    $order->update([
+        'status'        => 'cancelled',
+        'cancel_reason' => $request->cancel_reason,
+        'cancelled_by'  => 'mitra',
+        'cancelled_at'  => now(),
+    ]);
+
+    OrderTracking::create([
+        'order_id'    => $order->id,
+        'status'      => 'cancelled',
+        'description' => 'Pesanan dibatalkan oleh mitra. Alasan: ' . $request->cancel_reason,
+        'updated_by'  => Auth::id(),
+    ]);
+
+    return back()->with('success', 'Pesanan berhasil dibatalkan.');
+}
 
     // ── Profile ────────────────────────────────────────────────
     public function profile()
@@ -272,32 +290,32 @@ class MitraController extends Controller
     }
 
     // ── Pendapatan ─────────────────────────────────────────────
-public function earnings(Request $request)
-{
-    $user   = Auth::user();
-    $period = $request->get('period', 'week');
+    public function earnings(Request $request)
+    {
+        $user   = Auth::user();
+        $period = $request->get('period', 'week');
 
-    [$start, $end] = match ($period) {
-        'today' => [today()->startOfDay(),  today()->endOfDay()],
-        'month' => [now()->startOfMonth(),  now()->endOfMonth()],
-        default => [now()->startOfWeek(),   now()->endOfWeek()],
-    };
+        [$start, $end] = match ($period) {
+            'today' => [today()->startOfDay(),  today()->endOfDay()],
+            'month' => [now()->startOfMonth(),  now()->endOfMonth()],
+            default => [now()->startOfWeek(),   now()->endOfWeek()],
+        };
 
-    $query = MitraEarning::where('mitra_id', $user->id)
-                          ->whereBetween('earned_date', [$start, $end])
-                          ->with('order');
+        $query = MitraEarning::where('mitra_id', $user->id)
+                              ->whereBetween('earned_date', [$start, $end])
+                              ->with('order');
 
-    $list        = $query->latest('earned_date')->paginate(20);
-    $totalNet    = $list->sum('net_amount') + $list->sum('bonus');
-    $totalOrders = MitraEarning::where('mitra_id', $user->id)
-                                ->where('type', 'order')
-                                ->whereBetween('earned_date', [$start, $end])
-                                ->count();
+        $list        = $query->latest('earned_date')->paginate(20);
+        $totalNet    = $list->sum('net_amount') + $list->sum('bonus');
+        $totalOrders = MitraEarning::where('mitra_id', $user->id)
+                                    ->where('type', 'order')
+                                    ->whereBetween('earned_date', [$start, $end])
+                                    ->count();
 
-    $bonus = app(BonusService::class)->calculate($user, $period);
+        $bonus = app(BonusService::class)->calculate($user, $period);
 
-    return view('mitra.earnings', compact(
-        'list', 'totalNet', 'totalOrders', 'period', 'bonus'
-    ));
-}
+        return view('mitra.earnings', compact(
+            'list', 'totalNet', 'totalOrders', 'period', 'bonus'
+        ));
+    }
 }

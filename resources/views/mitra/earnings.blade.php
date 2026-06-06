@@ -5,8 +5,11 @@
   <a href="{{ route('mitra.dashboard') }}" class="sidebar-link">
     <i class="fas fa-tachometer-alt w-5"></i> Dashboard
   </a>
-  <a href="{{ route('mitra.earnings') }}" class="sidebar-link active">
+  <a href="{{ route('mitra.earnings') }}" class="sidebar-link">
     <i class="fas fa-wallet w-5"></i> Pendapatan
+  </a>
+    <a href="{{ route('mitra.withdrawal.index') }}" class="sidebar-link">
+    <i class="fas fa-money-bill-wave w-5"></i> Tarik Dana
   </a>
   <a href="{{ route('mitra.history') }}" class="sidebar-link">
     <i class="fas fa-history w-5"></i> Riwayat Pesanan
@@ -32,6 +35,10 @@
 @endsection
 
 @section('content')
+@php
+    $pendapatanTunai = $list->filter(fn($e) => $e->order?->payment_method === 'cash')->sum('net_amount');
+    $pendapatanNonTunai = $list->filter(fn($e) => $e->order?->payment_method !== 'cash')->sum('net_amount');
+@endphp
 {{-- ── Outer container ── --}}
 <div class="w-full max-w-5xl mx-auto px-0 sm:px-2 md:px-4 space-y-4 sm:space-y-5 pb-8">
 
@@ -104,9 +111,16 @@
 
           {{-- Info --}}
           <div class="flex-1 min-w-0">
-            <p class="font-bold text-xs sm:text-sm text-slate-800">
-              {{ $earn->order?->order_code ?? '–' }}
-            </p>
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-xs sm:text-sm text-slate-800">
+                {{ $earn->order?->order_code ?? '–' }}
+              </p>
+              @if($earn->order?->payment_method == 'cash')
+              <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-green-100 text-green-700">Tunai</span>
+              @else
+              <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-purple-100 text-purple-700">Non-Tunai</span>
+              @endif
+            </div>
             <p class="text-xs text-slate-400 truncate mt-0.5">
               {{ $earn->order?->pickup_address ?? '' }}
               @if($earn->order?->destination_address)
@@ -162,10 +176,15 @@
 
         <div class="space-y-3">
           <div class="flex justify-between items-center py-2 border-b border-slate-100">
-            <span class="text-xs sm:text-sm text-slate-500 font-medium">Total Kotor</span>
+            <span class="text-xs sm:text-sm text-slate-500 font-medium">Pendapatan Tunai (dari Net)</span>
             <span class="font-black text-xs sm:text-sm text-slate-700">
-              {{-- FIX BUG 3: gross_amount sekarang ada di fallback object --}}
-              Rp {{ number_format($list->sum('gross_amount'), 0, ',', '.') }}
+              Rp {{ number_format($pendapatanTunai, 0, ',', '.') }}
+            </span>
+          </div>
+          <div class="flex justify-between items-center py-2 border-b border-slate-100">
+            <span class="text-xs sm:text-sm text-slate-500 font-medium">Pendapatan Non-Tunai (dari Net)</span>
+            <span class="font-black text-xs sm:text-sm text-slate-700">
+              Rp {{ number_format($pendapatanNonTunai, 0, ',', '.') }}
             </span>
           </div>
           <div class="flex justify-between items-center py-2 border-b border-slate-100">

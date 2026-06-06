@@ -22,7 +22,7 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
-        default_timezone_set('Asia/Jakarta');
+        
         $request->validate([
             'qris_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'bank_info'  => 'nullable|string|max:500',

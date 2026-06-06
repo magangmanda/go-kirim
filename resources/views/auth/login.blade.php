@@ -5,24 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Masuk – KirimCepat</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<!--
+  FONT PAIRING (konsisten dengan landing page):
+  • Sora   → Display / Heading  (logo, h1, angka, nama)
+  • Nunito → Body / UI          (label, input, tombol, paragraf)
+
+  Optimasi:
+  – preconnect          : DNS lebih cepat
+  – display=swap        : tidak block render
+  – weight minimal      : hanya load yang terpakai
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+
+    /* Global font smoothing — standar web dev */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern" 1, "liga" 1;
+}
 
 :root {
-    --green: #22c55e;
+    --green:      #22c55e;
     --green-deep: #16a34a;
     --green-dark: #14532d;
-    --text: #0f172a;
-    --muted: #64748b;
-    --border: #e2e8f0;
+    --text:       #0f172a;
+    --muted:      #64748b;
+    --border:     #e2e8f0;
+
+    /* Font tokens — mudah diganti di satu tempat */
+    --font-display: 'Sora',   system-ui, -apple-system, sans-serif;
+    --font-body:    'Nunito', system-ui, -apple-system, sans-serif;
 }
 
 html { height: 100%; }
 
+/*
+ * body → Nunito sebagai default untuk semua UI element
+ */
 body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
     background: #0d1a0f;
     display: flex;
     min-height: 100%;
@@ -40,7 +71,6 @@ body {
     align-items: center;
     justify-content: center;
     padding: 60px 50px;
-    /* decorative circles */
 }
 .left-panel::before {
     content: '';
@@ -81,32 +111,53 @@ body {
     background: linear-gradient(135deg, #22c55e, #4ade80);
     border-radius: 10px;
     display: flex; align-items: center; justify-content: center;
-    font-family: 'Syne', sans-serif;
-    font-weight: 800; font-size: 13px;
+
+    /* Logo singkat → Sora, tegas dan berkarakter */
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: -0.02em;
     color: #052e16;
     flex-shrink: 0;
 }
 .logo-name {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800; font-size: 1.2rem;
+    /* Brand name → Sora, konsisten dengan landing page .brand-name */
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.025em;
     color: #fff;
     white-space: nowrap;
 }
 
 /* ── Headline ──────────────────────────────────────────────── */
 .left-h1 {
-    font-family: 'Syne', sans-serif;
+    /*
+     * Sora untuk display heading:
+     * – letterSpacing negatif → lebih kompak & modern di ukuran besar
+     * – lineHeight 1.2 → tight untuk display, bukan body text
+     * – clamp() → fluid sizing, tidak perlu override di setiap breakpoint
+     */
+    font-family: var(--font-display);
     font-weight: 800;
+    font-size: clamp(1.25rem, 2.5vw + 0.5rem, 2.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
     color: #fff;
-    line-height: 1.25;
     margin-bottom: 14px;
-    /* font-size injected via responsive rules */
 }
 .left-h1 span { color: #86efac; }
+
 .left-p {
-    color: rgba(255,255,255,.6);
-    font-size: .9rem;
-    line-height: 1.65;
+    /*
+     * Nunito untuk deskripsi — rounded & warm,
+     * kontras dengan Sora yang geometric
+     */
+    font-family: var(--font-body);
+    font-size: clamp(0.82rem, 1vw + 0.5rem, 0.95rem);
+    font-weight: 400;
+    line-height: 1.7;
+    color: rgba(255,255,255,.62);
 }
 
 /* ── Pills ─────────────────────────────────────────────────── */
@@ -123,7 +174,11 @@ body {
     border: 1px solid rgba(255,255,255,.11);
     border-radius: 30px;
     padding: 6px 14px;
-    font-size: .78rem;
+
+    /* Pill text → Nunito, cukup 600 weight untuk label kecil */
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
     color: #fff;
 }
 
@@ -145,62 +200,115 @@ body {
 
 /* ── Form header ───────────────────────────────────────────── */
 .form-head { margin-bottom: 30px; }
+
 .form-head h1 {
-    font-family: 'Syne', sans-serif;
+    /*
+     * Form title → Sora (display font)
+     * Lebih kecil dari hero tapi masih Sora untuk konsistensi heading
+     * fluid: 1.4rem (mobile) → 1.8rem (desktop)
+     */
+    font-family: var(--font-display);
     font-weight: 800;
+    font-size: clamp(1.4rem, 2vw + 0.5rem, 1.85rem);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
     color: var(--text);
     margin-bottom: 6px;
-    line-height: 1.2;
 }
-.form-head p { color: var(--muted); font-size: .9rem; }
+
+.form-head p {
+    /* Subtitle → Nunito, muted, readable */
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--muted);
+}
 
 /* ── Alert messages ────────────────────────────────────────── */
 .msg-error {
-    background: #fef2f2; border: 1px solid #fecaca;
-    border-radius: 12px; padding: 12px;
-    margin-bottom: 20px; color: #b91c1c; font-size: .85rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    color: #b91c1c;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
 }
 .msg-ok {
-    background: #f0fdf4; border: 1px solid #bbf7d0;
-    border-radius: 12px; padding: 12px;
-    margin-bottom: 20px; color: #15803d; font-size: .85rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    color: #15803d;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
 }
 
 /* ── Inputs ────────────────────────────────────────────────── */
 .fgroup { margin-bottom: 16px; }
+
 .flabel {
     display: block;
-    font-size: .72rem; font-weight: 700;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 800;
     color: var(--muted);
-    text-transform: uppercase; letter-spacing: .04em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     margin-bottom: 8px;
 }
+
 .fwrap { position: relative; }
+
 .finput {
     width: 100%;
     padding: 13px 46px;
     border: 2px solid var(--border);
     border-radius: 14px;
-    font-size: .9rem;
-    background: #fff;
     outline: none;
+    background: #fff;
     transition: border-color .2s, box-shadow .2s;
+
+    /* Input text → Nunito, minimal 15px untuk readability mobile */
+    font-family: var(--font-body);
+    font-size: 0.9375rem;   /* 15px — sweet spot mobile & desktop */
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text);
+}
+.finput::placeholder {
+    color: #b0bac8;
+    font-weight: 400;
 }
 .finput:focus {
     border-color: var(--green-deep);
     box-shadow: 0 0 0 4px rgba(22,163,74,.1);
 }
+
 .f-ico {
     position: absolute; left: 15px; top: 50%;
     transform: translateY(-50%);
-    color: #b0bac8; pointer-events: none;
+    color: #b0bac8;
+    pointer-events: none;
     font-style: normal;
+    font-size: 1rem;
 }
 .f-eye {
     position: absolute; right: 14px; top: 50%;
     transform: translateY(-50%);
     background: none; border: none; cursor: pointer;
     padding: 4px;
+    font-size: 1rem;
+    /* Touch target minimal 44px → padding kompensasi */
+    min-width: 36px; min-height: 36px;
+    display: flex; align-items: center; justify-content: center;
 }
 
 /* ── Remember / forgot row ─────────────────────────────────── */
@@ -214,33 +322,59 @@ body {
 }
 .chk-wrap {
     display: flex; align-items: center; gap: 8px;
-    font-size: .85rem; color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted);
     cursor: pointer;
+    /* Minimum touch target 44px height */
+    min-height: 44px;
 }
 .chk-box { width: 18px; height: 18px; accent-color: var(--green-deep); }
+
 .forgot-link {
-    font-size: .85rem; color: var(--green-deep);
-    text-decoration: none; white-space: nowrap;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--green-deep);
+    text-decoration: none;
+    white-space: nowrap;
+    min-height: 44px;
+    display: flex; align-items: center;
 }
 .forgot-link:hover { text-decoration: underline; }
 
 /* ── Submit button ─────────────────────────────────────────── */
 .btn-go {
-    width: 100%; padding: 14px;
+    width: 100%;
+    /* Minimum 48px height → WCAG touch target standar */
+    padding: 14px;
+    min-height: 48px;
     background: linear-gradient(135deg, #15803d, #22c55e);
-    color: #fff; font-size: .95rem; font-weight: 700;
-    border: none; border-radius: 14px;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
     cursor: pointer;
     transition: opacity .2s, transform .15s;
+
+    /* Button text → Nunito Bold, sedikit letter-spacing untuk kejelasan */
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
 }
-.btn-go:hover { opacity: .92; }
+.btn-go:hover  { opacity: .92; }
 .btn-go:active { transform: scale(.99); }
 
-/* ── Demo section ──────────────────────────────────────────── */
+/* ── Divider ───────────────────────────────────────────────── */
 .or-line {
     text-align: center;
     margin: 22px 0;
-    font-size: .75rem; color: #94a3b8;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
     display: flex; align-items: center; gap: 10px;
 }
 .or-line::before, .or-line::after {
@@ -248,6 +382,7 @@ body {
     height: 1px; background: var(--border);
 }
 
+/* ── Demo section ──────────────────────────────────────────── */
 .demo-wrap {
     background: #fff;
     border: 2px solid var(--border);
@@ -255,9 +390,13 @@ body {
     padding: 18px;
 }
 .demo-head {
-    font-size: .7rem; font-weight: 800;
-    color: #94a3b8; margin-bottom: 14px;
-    text-transform: uppercase; letter-spacing: .05em;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #94a3b8;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 .demo-grid {
     display: grid;
@@ -270,10 +409,17 @@ body {
     cursor: pointer;
     border: 1.5px solid var(--border);
     background: #fafafa;
-    font-size: .78rem; font-weight: 600;
-    color: var(--text);
     transition: background .15s, border-color .15s;
     text-align: center;
+
+    /* Demo button text → Nunito */
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text);
+
+    /* Touch target */
+    min-height: 44px;
 }
 .demo-btn:hover { background: #f0fdf4; border-color: #86efac; }
 
@@ -281,37 +427,32 @@ body {
 .sign-up {
     text-align: center;
     margin-top: 22px;
-    font-size: .88rem;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 400;
     color: var(--muted);
 }
-.sign-up a { color: var(--green-deep); font-weight: 700; text-decoration: none; }
+.sign-up a {
+    color: var(--green-deep);
+    font-weight: 800;
+    text-decoration: none;
+}
 .sign-up a:hover { text-decoration: underline; }
 
 
 /* ════════════════════════════════════════════════════════════
    RESPONSIVE BREAKPOINTS
+   Catatan: h1 & left-h1 sudah pakai clamp() → tidak perlu
+   override font-size di setiap breakpoint, cukup layout.
    ════════════════════════════════════════════════════════════ */
-
-/* ── Large desktop (1280px+) ────────────────────────────────── */
-@media (min-width: 1280px) {
-    .left-h1  { font-size: 2.4rem; }
-    .left-panel { padding: 70px 60px; }
-}
-
-/* ── Desktop default (1024px – 1279px) ─────────────────────── */
-@media (min-width: 1024px) and (max-width: 1279px) {
-    .left-h1  { font-size: 2rem; }
-}
 
 /* ── Tablet landscape (768px – 1023px) ─────────────────────── */
 @media (min-width: 768px) and (max-width: 1023px) {
-    .left-panel { width: 46%; padding: 36px 28px; }
-    .left-h1    { font-size: 1.55rem; }
-    .pills      { gap: 6px; }
-    .pill       { font-size: .72rem; padding: 5px 11px; }
-    .logo-badge { margin-bottom: 32px; }
+    .left-panel  { width: 46%; padding: 36px 28px; }
+    .logo-badge  { margin-bottom: 32px; }
     .right-panel { padding: 32px 24px; }
-    .form-box   { max-width: 360px; }
+    .form-box    { max-width: 360px; }
+    .pill        { font-size: 0.72rem; padding: 5px 11px; }
 }
 
 /* ── Mobile (< 768px): stack vertically ────────────────────── */
@@ -319,61 +460,40 @@ body {
     body {
         flex-direction: column;
         background: #f8fafc;
-        min-height: 100%;
         height: auto;
         overflow-y: auto;
     }
 
-    /* Left panel becomes a compact hero banner */
     .left-panel {
         width: 100%;
         padding: 28px 20px 32px;
         border-radius: 0 0 28px 28px;
-        /* left-panel di mobile tidak perlu fixed height, ikut konten */
         flex-shrink: 0;
     }
     .left-panel::before { width: 160px; height: 160px; top: -50px; right: -50px; }
     .left-panel::after  { width: 120px; height: 120px; bottom: -40px; left: -40px; }
 
-    .logo-badge { margin-bottom: 24px; padding: 8px 16px; }
-    .logo-name  { font-size: 1rem; }
+    .logo-badge  { margin-bottom: 24px; padding: 8px 16px; }
+    .logo-name   { font-size: 1rem; }
+    .pills       { display: none; }
 
-    .left-h1 { font-size: 1.45rem; }
-    .left-p  { font-size: .84rem; }
-
-    /* Hide pills on very small viewport to save space */
-    .pills { display: none; }
-
-    /* Right panel fills remaining space, scroll ikut body */
-    .right-panel {
-        padding: 28px 16px 48px;
-        align-items: flex-start;
-        overflow-y: visible;
-    }
+    .right-panel { padding: 28px 16px 48px; align-items: flex-start; }
     .form-box    { max-width: 100%; }
-    .form-head h1 { font-size: 1.5rem; }
 
-    /* Demo grid: 2 cols on medium-mobile */
-    .demo-grid { grid-template-columns: repeat(2, 1fr); }
+    .demo-grid   { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ── Small mobile (< 480px) ─────────────────────────────────── */
 @media (max-width: 479px) {
-    .left-panel   { padding: 24px 16px 28px; border-radius: 0 0 22px 22px; }
-    .left-h1      { font-size: 1.25rem; }
-    .left-p       { font-size: .8rem; }
+    .left-panel  { padding: 24px 16px 28px; border-radius: 0 0 22px 22px; }
+    .right-panel { padding: 22px 14px 44px; }
 
-    .right-panel  { padding: 22px 14px 44px; }
-    .form-head h1 { font-size: 1.3rem; }
+    .row-check   { flex-direction: column; align-items: flex-start; gap: 6px; }
 
-    .row-check    { flex-direction: column; align-items: flex-start; }
+    .demo-grid   { grid-template-columns: 1fr; }
+    .demo-btn    { display: flex; align-items: center; gap: 10px; padding: 12px 14px; text-align: left; }
 
-    /* Demo: 1 col with icon+label row layout */
-    .demo-grid  { grid-template-columns: 1fr; }
-    .demo-btn   { display: flex; align-items: center; gap: 10px; padding: 12px 14px; text-align: left; }
-
-    .finput { font-size: .85rem; padding: 12px 42px; }
-    .btn-go { padding: 13px; font-size: .9rem; }
+    .finput      { font-size: 16px; } /* 16px → iOS tidak auto-zoom saat focus */
 }
 </style>
 </head>
@@ -389,12 +509,14 @@ body {
             <span class="logo-name">KirimCepat</span>
         </div>
 
+        {{-- h1 → Sora via .left-h1 --}}
         <h1 class="left-h1">
             Satu Platform,<br>
             <span>Semua Kebutuhan</span><br>
             Pengirimanmu
         </h1>
 
+        {{-- p → Nunito default body --}}
         <p class="left-p">
             Kirim barang, antar orang, dan pesan makanan favorit —
             cepat, mudah, harga transparan.
@@ -414,7 +536,9 @@ body {
     <div class="form-box">
 
         <div class="form-head">
+            {{-- h1 → Sora via .form-head h1 rule --}}
             <h1>Selamat Datang 👋</h1>
+            {{-- p → Nunito --}}
             <p>Masuk ke akun Anda untuk melanjutkan</p>
         </div>
 
@@ -430,11 +554,14 @@ body {
             @csrf
 
             <div class="fgroup">
+                {{-- Label → Nunito 800 uppercase via .flabel --}}
                 <label class="flabel">Alamat Email</label>
                 <div class="fwrap">
                     <span class="f-ico">📧</span>
+                    {{-- Input → Nunito 500 via .finput --}}
                     <input type="email" name="email" value="{{ old('email') }}"
-                           required class="finput" placeholder="nama@email.com">
+                           required class="finput" placeholder="nama@email.com"
+                           autocomplete="email">
                 </div>
             </div>
 
@@ -443,8 +570,9 @@ body {
                 <div class="fwrap">
                     <span class="f-ico">🔒</span>
                     <input type="password" name="password" id="loginPwd"
-                           required class="finput" placeholder="Masukkan password">
-                    <button type="button" class="f-eye" onclick="togglePwd()">👁</button>
+                           required class="finput" placeholder="Masukkan password"
+                           autocomplete="current-password">
+                    <button type="button" class="f-eye" onclick="togglePwd()" aria-label="Tampilkan password">👁</button>
                 </div>
             </div>
 
@@ -456,6 +584,7 @@ body {
                 <a href="#" class="forgot-link">Lupa password?</a>
             </div>
 
+            {{-- Button → Nunito 800 via .btn-go --}}
             <button type="submit" class="btn-go">Masuk Sekarang</button>
         </form>
 
@@ -464,15 +593,9 @@ body {
         <div class="demo-wrap">
             <div class="demo-head">Login Demo</div>
             <div class="demo-grid">
-                <button class="demo-btn" onclick="fillDemo('customer@demo.com')">
-                    🧑 Customer
-                </button>
-                <button class="demo-btn" onclick="fillDemo('mitra@demo.com')">
-                    🛵 Mitra
-                </button>
-                <button class="demo-btn" onclick="fillDemo('admin@demo.com')">
-                    🔧 Admin
-                </button>
+                <button class="demo-btn" onclick="fillDemo('customer@demo.com')">🧑 Customer</button>
+                <button class="demo-btn" onclick="fillDemo('mitra@demo.com')">🛵 Mitra</button>
+                <button class="demo-btn" onclick="fillDemo('admin@demo.com')">🔧 Admin</button>
             </div>
         </div>
 

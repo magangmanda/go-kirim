@@ -9,12 +9,16 @@
   <a href="{{ route('mitra.earnings') }}" class="sidebar-link">
     <i class="fas fa-wallet w-5"></i> Pendapatan
   </a>
+    <a href="{{ route('mitra.withdrawal.index') }}" class="sidebar-link">
+    <i class="fas fa-money-bill-wave w-5"></i> Tarik Dana
+  </a>
   <a href="{{ route('mitra.history') }}" class="sidebar-link">
     <i class="fas fa-history w-5"></i> Riwayat Pesanan
   </a>
   <a href="{{ route('mitra.ratings') }}" class="sidebar-link">
     <i class="fas fa-star w-5"></i>  Rating & Ulasan
   </a>
+  
 @endsection
 
 {{-- ── BOTTOM NAV ──────────────────────────────────────────────────────── --}}

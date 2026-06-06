@@ -2,26 +2,16 @@
 @section('content')
 
 @section('sidebar-nav')
-    <a href="{{ route('admin.dashboard') }}" class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-        <i class="fas fa-tachometer-alt w-5"></i> Dashboard
-    </a>
-    <a href="{{ route('admin.transactions') }}"
-        class="sidebar-link {{ request()->routeIs('admin.transactions') ? 'active' : '' }}">
-        <i class="fas fa-receipt w-5"></i> Transaksi
-    </a>
-    <a href="{{ route('admin.customers') }}" class="sidebar-link {{ request()->routeIs('admin.customers') ? 'active' : '' }}">
-        <i class="fas fa-users w-5"></i> Customer
-    </a>
-    <a href="{{ route('admin.mitras') }}" class="sidebar-link {{ request()->routeIs('admin.mitras') ? 'active' : '' }}">
-        <i class="fas fa-motorcycle w-5"></i> Mitra
-    </a>
-    <a href="{{ route('admin.rates') }}" class="sidebar-link {{ request()->routeIs('admin.rates') ? 'active' : '' }}">
-        <i class="fas fa-cog w-5"></i> Setting Tarif
-    </a>
-    <a href="{{ route('admin.settings') }}"
-        class="sidebar-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-        <i class="fas fa-qrcode w-5"></i> Setting QRIS
-    </a>
+  <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
+  <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
+  <a href="{{ route('admin.withdrawal.index') }}" class="sidebar-link"><i class="fas fa-money-bill-wave w-5"></i> Penarikan</a>
+  <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
+  <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
+  <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
+  <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
+  <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+<a href="{{ route('admin.vouchers.index') }}" class="sidebar-link"><i class="fas fa-ticket-alt w-5"></i> Voucher</a>
+
 @endsection
 
 @section('bottom-nav')

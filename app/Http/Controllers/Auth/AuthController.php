@@ -39,40 +39,41 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function register(Request $request)
-    {
-        $data = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users',
-            'phone'    => 'required|string|max:20',
-            'password' => ['required', 'confirmed', Password::min(8)],
-            'role'     => 'required|in:customer,mitra',
+ public function register(Request $request)
+{
+    $data = $request->validate([
+        'name'         => 'required|string|max:255',
+        'email'        => 'required|email|unique:users',
+        'phone'        => 'required|string|max:20',
+        'password'     => ['required', 'confirmed', Password::min(8)],
+        'role'         => 'required|in:customer,mitra',
+        'vehicle_type' => 'required_if:role,mitra|in:motor,mobil', // ✅ Tambah ini
+    ]);
+
+    $user = User::create([
+        'name'         => $data['name'],
+        'email'        => $data['email'],
+        'phone'        => $data['phone'],
+        'password'     => Hash::make($data['password']),
+        'role'         => $data['role'],
+        'vehicle_type' => $data['vehicle_type'] ?? null, // ✅ Tambah ini
+    ]);
+
+    if ($user->role === 'mitra') {
+        MitraProfile::create([
+            'user_id'        => $user->id,
+            'vehicle_type'   => $data['vehicle_type'] ?? 'motor', // ✅ Pakai input user
+            'is_online'      => false,
+            'rating'         => 5.00,
+            'total_trips'    => 0,
+            'total_earnings' => 0,
+            'status'         => 'pending',
         ]);
-
-        $user = User::create([
-            'name'     => $data['name'],
-            'email'    => $data['email'],
-            'phone'    => $data['phone'],
-            'password' => Hash::make($data['password']),
-            'role'     => $data['role'],
-        ]);
-
-        // ✅ Buat MitraProfile dengan semua kolom yang benar
-        if ($user->role === 'mitra') {
-            MitraProfile::create([
-                'user_id'         => $user->id,
-                'vehicle_type'    => 'motor',   // default motor
-                'is_online'       => false,
-                'rating'          => 5.00,
-                'total_trips'     => 0,
-                'total_earnings'  => 0,
-                'status'          => 'pending', // perlu verifikasi admin
-            ]);
-        }
-
-        Auth::login($user);
-        return redirect($this->redirectTo())->with('success', 'Registrasi berhasil! Selamat datang.');
     }
+
+    Auth::login($user);
+    return redirect($this->redirectTo())->with('success', 'Registrasi berhasil!');
+}
 
     // ── Logout ─────────────────────────────────────────────────
     public function logout(Request $request)

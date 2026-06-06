@@ -4,11 +4,14 @@
 @section('sidebar-nav')
   <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
   <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
+  <a href="{{ route('admin.withdrawal.index') }}" class="sidebar-link"><i class="fas fa-money-bill-wave w-5"></i> Penarikan</a>
   <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
   <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
-  <a href="{{ route('admin.bonus.index') }}" class="sidebar-link "><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
+  <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
   <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
   <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+<a href="{{ route('admin.vouchers.index') }}" class="sidebar-link"><i class="fas fa-ticket-alt w-5"></i> Voucher</a>
+
 @endsection
 
 @section('bottom-nav')
@@ -34,7 +37,6 @@
     </form>
   </div>
 
- 
   {{-- ── Grid: kiri konfigurasi tier, kanan rekap mitra ── --}}
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
@@ -238,17 +240,20 @@
           @forelse($history as $h)
           <tr class="hover:bg-slate-50">
             <td class="px-5 py-3 font-semibold text-slate-800">{{ $h->mitra?->name ?? '–' }}</td>
+
+            {{-- ✅ DIPERBAIKI: tier_name → tier --}}
             <td class="px-5 py-3 hidden sm:table-cell">
               <span class="capitalize text-xs font-bold px-2 py-1 rounded-full
-                {{ match($h->tier_name ?? 'bronze') {
+                {{ match($h->tier ?? '') {
                     'platinum' => 'bg-purple-100 text-purple-700',
                     'gold'     => 'bg-amber-100 text-amber-700',
                     'silver'   => 'bg-slate-100 text-slate-600',
                     default    => 'bg-gray-100 text-gray-500'
                 } }}">
-                {{ $h->tier_name ?? '–' }}
+                {{ $h->tier ?? '–' }}
               </span>
             </td>
+
             <td class="px-5 py-3 font-black text-primary-600">
               +Rp {{ number_format($h->bonus, 0, ',', '.') }}
             </td>
@@ -281,6 +286,5 @@
     <div class="px-5 py-4 border-t border-slate-100">{{ $history->links() }}</div>
     @endif
   </div>
-
 </div>
 @endsection

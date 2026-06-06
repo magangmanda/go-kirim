@@ -3,11 +3,14 @@
 @section('sidebar-nav')
   <a href="{{ route('admin.dashboard') }}" class="sidebar-link"><i class="fas fa-tachometer-alt w-5"></i> Dashboard</a>
   <a href="{{ route('admin.transactions') }}" class="sidebar-link"><i class="fas fa-receipt w-5"></i> Transaksi</a>
+  <a href="{{ route('admin.withdrawal.index') }}" class="sidebar-link"><i class="fas fa-money-bill-wave w-5"></i> Penarikan</a>
   <a href="{{ route('admin.customers') }}" class="sidebar-link"><i class="fas fa-users w-5"></i> Customer</a>
   <a href="{{ route('admin.mitras') }}" class="sidebar-link"><i class="fas fa-motorcycle w-5"></i> Mitra</a>
   <a href="{{ route('admin.bonus.index') }}" class="sidebar-link"><i class="fas fa-trophy w-5"></i> Bonus Performa</a>
   <a href="{{ route('admin.rates') }}" class="sidebar-link"><i class="fas fa-cog w-5"></i> Setting Tarif</a>
   <a href="{{ route('admin.settings') }}" class="sidebar-link"><i class="fas fa-qrcode w-5"></i> Setting QRIS</a>
+<a href="{{ route('admin.vouchers.index') }}" class="sidebar-link"><i class="fas fa-ticket-alt w-5"></i> Voucher</a>
+
 @endsection
 @section('bottom-nav')
     <a href="{{ route('admin.dashboard') }}" class="bnav-item"><i class="fas fa-home text-xl"></i><span>Dashboard</span></a>
@@ -135,19 +138,6 @@
                                                     class="text-xs font-bold text-emerald-600 hover:text-emerald-800"
                                                     onclick="return confirm('Verifikasi mitra {{ $m->name }}?')">
                                                     <i class="fas fa-check-circle mr-1"></i> Verifikasi
-                                                </button>
-                                            </form>
-                                        @endif
-
-                                        {{-- Tombol Tolak (hanya jika aktif) --}}
-                                        @if ($m->is_active && in_array($vStatus, ['verified', 'pending']))
-                                            <form method="POST" action="{{ route('admin.mitras.verify', $m->id) }}">
-                                                @csrf
-                                                <input type="hidden" name="status" value="rejected">
-                                                <button type="submit"
-                                                    class="text-xs font-bold text-red-400 hover:text-red-600"
-                                                    onclick="return confirm('Tolak verifikasi mitra {{ $m->name }}?')">
-                                                    <i class="fas fa-times-circle mr-1"></i> Tolak
                                                 </button>
                                             </form>
                                         @endif
